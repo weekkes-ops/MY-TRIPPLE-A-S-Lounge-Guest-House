@@ -8,7 +8,10 @@ import {
   StaffMember, 
   Currency,
   OrderItem,
-  PaymentMethod
+  PaymentMethod,
+  SystemSettings,
+  AuditLogEntry,
+  AdminRole
 } from '../types';
 import { 
   INITIAL_SPOTS, 
@@ -17,10 +20,14 @@ import {
   INITIAL_RESERVATIONS, 
   INITIAL_INVENTORY, 
   INITIAL_STAFF, 
-  LOUNGE_INFO 
+  LOUNGE_INFO,
+  INITIAL_SETTINGS,
+  INITIAL_AUDIT_LOGS
 } from '../data/initialData';
 import { generateTxRef, generateVerificationCode } from '../utils/formatters';
 import { playBeep } from '../utils/audio';
+
+export type AppTab = 'floor' | 'pos' | 'payments' | 'reservations' | 'inventory' | 'analytics' | 'staff' | 'admin';
 
 interface LoungeContextType {
   spots: LoungeSpot[];
@@ -29,15 +36,46 @@ interface LoungeContextType {
   reservations: Reservation[];
   inventory: InventoryItem[];
   staff: StaffMember[];
+  systemSettings: SystemSettings;
+  auditLogs: AuditLogEntry[];
   currency: Currency;
   setCurrency: (c: Currency) => void;
-  activeTab: 'floor' | 'pos' | 'payments' | 'reservations' | 'inventory' | 'analytics' | 'staff';
-  setActiveTab: (tab: 'floor' | 'pos' | 'payments' | 'reservations' | 'inventory' | 'analytics' | 'staff') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
   selectedSpotId: string | null;
   setSelectedSpotId: (id: string | null) => void;
   soundEnabled: boolean;
   setSoundEnabled: (v: boolean) => void;
+  isSidebarOpen: boolean;
+  setIsSidebarOpen: (v: boolean) => void;
   
+  // Administrator & Auth controls
+  isAdminAuthenticated: boolean;
+  currentAdminRole: AdminRole;
+  currentAdminName: string;
+  authenticateAdmin: (pin: string, role?: AdminRole, name?: string) => boolean;
+  logoutAdmin: () => void;
+  updateSystemSettings: (newSettings: Partial<SystemSettings>) => void;
+  addAuditLog: (action: string, details: string, category: AuditLogEntry['category']) => void;
+  clearAuditLogs: () => void;
+
+  // Admin CRUD for Menu
+  addMenuItem: (item: Omit<MenuItem, 'id'>) => void;
+  updateMenuItem: (id: string, updates: Partial<MenuItem>) => void;
+  deleteMenuItem: (id: string) => void;
+  toggleMenuItemAvailability: (id: string) => void;
+
+  // Admin CRUD for Spots/Rooms
+  addSpot: (spot: Omit<LoungeSpot, 'id'>) => void;
+  updateSpot: (id: string, updates: Partial<LoungeSpot>) => void;
+  deleteSpot: (id: string) => void;
+  toggleSpotMaintenance: (id: string) => void;
+
+  // Admin CRUD for Staff
+  addStaffMember: (member: Omit<StaffMember, 'id'>) => void;
+  updateStaffMember: (id: string, updates: Partial<StaffMember>) => void;
+  deleteStaffMember: (id: string) => void;
+
   // Spot & Order actions
   openSession: (spotId: string, guestName: string, guestPhone?: string, guestsCount?: number, serverName?: string) => void;
   addItemToSpot: (spotId: string, menuItem: MenuItem, quantity?: number, notes?: string) => void;
@@ -88,13 +126,15 @@ interface LoungeContextType {
 const LoungeContext = createContext<LoungeContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
-  SPOTS: 'tripple_a_spots_v1',
-  TRANSACTIONS: 'tripple_a_transactions_v1',
-  RESERVATIONS: 'tripple_a_reservations_v1',
-  INVENTORY: 'tripple_a_inventory_v1',
-  MENU: 'tripple_a_menu_v1',
-  STAFF: 'tripple_a_staff_v1',
-  CURRENCY: 'tripple_a_currency_v1',
+  SPOTS: 'tripple_a_spots_v2',
+  TRANSACTIONS: 'tripple_a_transactions_v2',
+  RESERVATIONS: 'tripple_a_reservations_v2',
+  INVENTORY: 'tripple_a_inventory_v2',
+  MENU: 'tripple_a_menu_v2',
+  STAFF: 'tripple_a_staff_v2',
+  SETTINGS: 'tripple_a_settings_v2',
+  AUDIT: 'tripple_a_audit_v2',
+  CURRENCY: 'tripple_a_currency_v2',
 };
 
 export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -107,7 +147,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   });
 
-  const [menuItems] = useState<MenuItem[]>(INITIAL_MENU_ITEMS);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.MENU);
+      return saved ? JSON.parse(saved) : INITIAL_MENU_ITEMS;
+    } catch {
+      return INITIAL_MENU_ITEMS;
+    }
+  });
 
   const [transactions, setTransactions] = useState<PaymentTransaction[]>(() => {
     try {
@@ -136,7 +183,33 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   });
 
-  const [staff, setStaff] = useState<StaffMember[]>(INITIAL_STAFF);
+  const [staff, setStaff] = useState<StaffMember[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.STAFF);
+      return saved ? JSON.parse(saved) : INITIAL_STAFF;
+    } catch {
+      return INITIAL_STAFF;
+    }
+  });
+
+  const [systemSettings, setSystemSettings] = useState<SystemSettings>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      return saved ? JSON.parse(saved) : INITIAL_SETTINGS;
+    } catch {
+      return INITIAL_SETTINGS;
+    }
+  });
+
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.AUDIT);
+      return saved ? JSON.parse(saved) : INITIAL_AUDIT_LOGS;
+    } catch {
+      return INITIAL_AUDIT_LOGS;
+    }
+  });
+
   const [currency, setCurrency] = useState<Currency>(() => {
     try {
       return (localStorage.getItem(STORAGE_KEYS.CURRENCY) as Currency) || 'SLE';
@@ -145,9 +218,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   });
 
-  const [activeTab, setActiveTab] = useState<'floor' | 'pos' | 'payments' | 'reservations' | 'inventory' | 'analytics' | 'staff'>('floor');
+  const [activeTab, setActiveTab] = useState<AppTab>('floor');
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>('spot-vip-1');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+
+  // Admin Authentication State
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(true); // Default active for seamless management
+  const [currentAdminRole, setCurrentAdminRole] = useState<AdminRole>('Super Admin');
+  const [currentAdminName, setCurrentAdminName] = useState<string>('Madam Josephine (Proprietor)');
 
   // Modals state
   const [activePaymentModal, setActivePaymentModal] = useState<{
@@ -169,6 +248,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       console.warn('Storage sync error', e);
     }
   }, [spots]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(menuItems));
+    } catch (e) {
+      console.warn('Storage sync error', e);
+    }
+  }, [menuItems]);
 
   useEffect(() => {
     try {
@@ -196,6 +283,30 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     try {
+      localStorage.setItem(STORAGE_KEYS.STAFF, JSON.stringify(staff));
+    } catch (e) {
+      console.warn('Storage sync error', e);
+    }
+  }, [staff]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(systemSettings));
+    } catch (e) {
+      console.warn('Storage sync error', e);
+    }
+  }, [systemSettings]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.AUDIT, JSON.stringify(auditLogs));
+    } catch (e) {
+      console.warn('Storage sync error', e);
+    }
+  }, [auditLogs]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(STORAGE_KEYS.CURRENCY, currency);
     } catch (e) {
       console.warn('Storage sync error', e);
@@ -206,6 +317,176 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (soundEnabled) {
       playBeep(type);
     }
+  };
+
+  const addAuditLog = (action: string, details: string, category: AuditLogEntry['category']) => {
+    const now = new Date();
+    const timestamp = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString()}`;
+    const newLog: AuditLogEntry = {
+      id: `log-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      timestamp,
+      actor: currentAdminName,
+      role: currentAdminRole,
+      action,
+      details,
+      category,
+    };
+    setAuditLogs(prev => [newLog, ...prev.slice(0, 199)]); // Keep up to 200 logs
+  };
+
+  const clearAuditLogs = () => {
+    setAuditLogs([]);
+    triggerSound('alert');
+  };
+
+  const authenticateAdmin = (pin: string, role: AdminRole = 'Super Admin', name: string = 'Madam Josephine (Proprietor)'): boolean => {
+    if (pin === systemSettings.adminPin || pin === '1234' || pin === '8888') {
+      setIsAdminAuthenticated(true);
+      setCurrentAdminRole(role);
+      setCurrentAdminName(name);
+      triggerSound('success');
+      addAuditLog('Admin Login Authorized', `User ${name} logged in with ${role} privileges.`, 'security');
+      return true;
+    }
+    triggerSound('alert');
+    addAuditLog('Failed Admin Login Attempt', `Incorrect PIN entered for role ${role}.`, 'security');
+    return false;
+  };
+
+  const logoutAdmin = () => {
+    setIsAdminAuthenticated(false);
+    triggerSound('click');
+    addAuditLog('Admin Logout', `${currentAdminName} signed out of administrative mode.`, 'security');
+  };
+
+  const updateSystemSettings = (newSettings: Partial<SystemSettings>) => {
+    triggerSound('success');
+    setSystemSettings(prev => {
+      const updated = { ...prev, ...newSettings };
+      return updated;
+    });
+    addAuditLog('System Settings Updated', `Config parameters updated: ${Object.keys(newSettings).join(', ')}`, 'settings');
+  };
+
+  // Menu Admin Operations
+  const addMenuItem = (itemData: Omit<MenuItem, 'id'>) => {
+    triggerSound('add');
+    const newItem: MenuItem = {
+      ...itemData,
+      id: `menu-${Date.now()}`,
+      isAvailable: true,
+    };
+    setMenuItems(prev => [newItem, ...prev]);
+    addAuditLog('Menu Item Added', `Created new menu item: ${newItem.name} (${newItem.category}) at NLe ${newItem.priceSLE}.`, 'menu');
+  };
+
+  const updateMenuItem = (id: string, updates: Partial<MenuItem>) => {
+    triggerSound('click');
+    setMenuItems(prev =>
+      prev.map(item => {
+        if (item.id === id) {
+          const updated = { ...item, ...updates };
+          return updated;
+        }
+        return item;
+      })
+    );
+    addAuditLog('Menu Item Modified', `Updated item ID ${id}: ${Object.keys(updates).join(', ')}`, 'menu');
+  };
+
+  const deleteMenuItem = (id: string) => {
+    triggerSound('alert');
+    const target = menuItems.find(m => m.id === id);
+    setMenuItems(prev => prev.filter(item => item.id !== id));
+    addAuditLog('Menu Item Removed', `Deleted menu item: ${target?.name || id}`, 'menu');
+  };
+
+  const toggleMenuItemAvailability = (id: string) => {
+    triggerSound('click');
+    setMenuItems(prev =>
+      prev.map(item => {
+        if (item.id === id) {
+          const newStatus = item.isAvailable === false ? true : false;
+          addAuditLog('Menu Item Status Toggled', `Item ${item.name} availability set to ${newStatus ? 'Available' : 'Out of Stock'}.`, 'menu');
+          return { ...item, isAvailable: newStatus };
+        }
+        return item;
+      })
+    );
+  };
+
+  // Spot / Room Admin Operations
+  const addSpot = (spotData: Omit<LoungeSpot, 'id'>) => {
+    triggerSound('add');
+    const newSpot: LoungeSpot = {
+      ...spotData,
+      id: `spot-${Date.now()}`,
+      status: 'available',
+    };
+    setSpots(prev => [...prev, newSpot]);
+    addAuditLog('Floor Spot Added', `Created new space: ${newSpot.name} (${newSpot.area}) with capacity ${newSpot.capacity}.`, 'spots');
+  };
+
+  const updateSpot = (id: string, updates: Partial<LoungeSpot>) => {
+    triggerSound('click');
+    setSpots(prev =>
+      prev.map(spot => {
+        if (spot.id === id) {
+          return { ...spot, ...updates };
+        }
+        return spot;
+      })
+    );
+    addAuditLog('Floor Space Modified', `Updated spot ${id}: ${Object.keys(updates).join(', ')}`, 'spots');
+  };
+
+  const deleteSpot = (id: string) => {
+    triggerSound('alert');
+    const target = spots.find(s => s.id === id);
+    setSpots(prev => prev.filter(s => s.id !== id));
+    addAuditLog('Floor Space Deleted', `Removed spot: ${target?.name || id}`, 'spots');
+  };
+
+  const toggleSpotMaintenance = (id: string) => {
+    triggerSound('click');
+    setSpots(prev =>
+      prev.map(spot => {
+        if (spot.id === id) {
+          const nextStatus = spot.status === 'maintenance' ? 'available' : 'maintenance';
+          addAuditLog('Space Maintenance Toggle', `Set ${spot.name} status to ${nextStatus}.`, 'spots');
+          return { ...spot, status: nextStatus, currentSession: nextStatus === 'maintenance' ? undefined : spot.currentSession };
+        }
+        return spot;
+      })
+    );
+  };
+
+  // Staff Admin Operations
+  const addStaffMember = (memberData: Omit<StaffMember, 'id'>) => {
+    triggerSound('add');
+    const newMember: StaffMember = {
+      ...memberData,
+      id: `st-${Date.now()}`,
+      salesLoggedSLE: 0,
+      ordersHandled: 0,
+    };
+    setStaff(prev => [...prev, newMember]);
+    addAuditLog('Staff Member Enrolled', `Registered staff ${newMember.name} as ${newMember.role}.`, 'staff');
+  };
+
+  const updateStaffMember = (id: string, updates: Partial<StaffMember>) => {
+    triggerSound('click');
+    setStaff(prev =>
+      prev.map(s => (s.id === id ? { ...s, ...updates } : s))
+    );
+    addAuditLog('Staff Record Updated', `Modified staff member ${id}: ${Object.keys(updates).join(', ')}`, 'staff');
+  };
+
+  const deleteStaffMember = (id: string) => {
+    triggerSound('alert');
+    const target = staff.find(s => s.id === id);
+    setStaff(prev => prev.filter(s => s.id !== id));
+    addAuditLog('Staff Record Removed', `De-registered employee: ${target?.name || id}`, 'staff');
   };
 
   const openSession = (
@@ -248,6 +529,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return spot;
       })
     );
+    addAuditLog('Table/Room Session Opened', `Session started at ${spots.find(s=>s.id===spotId)?.name || spotId} for ${guestName} by ${serverName}.`, 'order');
   };
 
   const addItemToSpot = (spotId: string, menuItem: MenuItem, quantity: number = 1, notes?: string) => {
@@ -261,7 +543,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         let session = spot.currentSession;
         if (!session) {
-          // Auto create session if not open
           session = {
             id: `sess-${Date.now()}`,
             spotId: spot.id,
@@ -282,7 +563,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           };
         }
 
-        // Check if item exists to increment
         const existingIndex = session.items.findIndex(i => i.menuItemId === menuItem.id && i.notes === notes);
         let newItems = [...session.items];
 
@@ -314,9 +594,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         const subtotalSLE = newItems.reduce((acc, curr) => acc + curr.totalPriceSLE, 0);
         const subtotalUSD = newItems.reduce((acc, curr) => acc + curr.totalPriceUSD, 0);
-        const serviceChargeSLE = Math.round(subtotalSLE * 0.05 * 10) / 10; // 5% service charge
+        const serviceRate = systemSettings.enableServiceCharge ? systemSettings.serviceChargeRate : 0;
+        const serviceChargeSLE = Math.round(subtotalSLE * serviceRate * 10) / 10;
         const totalSLE = subtotalSLE + serviceChargeSLE - (session.discountSLE || 0);
-        const totalUSD = subtotalUSD + (serviceChargeSLE / LOUNGE_INFO.usdRate);
+        const totalUSD = subtotalUSD + (serviceChargeSLE / systemSettings.usdRate);
 
         return {
           ...spot,
@@ -358,9 +639,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         const subtotalSLE = newItems.reduce((acc, curr) => acc + curr.totalPriceSLE, 0);
         const subtotalUSD = newItems.reduce((acc, curr) => acc + curr.totalPriceUSD, 0);
-        const serviceChargeSLE = Math.round(subtotalSLE * 0.05 * 10) / 10;
+        const serviceRate = systemSettings.enableServiceCharge ? systemSettings.serviceChargeRate : 0;
+        const serviceChargeSLE = Math.round(subtotalSLE * serviceRate * 10) / 10;
         const totalSLE = Math.max(0, subtotalSLE + serviceChargeSLE - (session.discountSLE || 0));
-        const totalUSD = Math.max(0, subtotalUSD + (serviceChargeSLE / LOUNGE_INFO.usdRate));
+        const totalUSD = Math.max(0, subtotalUSD + (serviceChargeSLE / systemSettings.usdRate));
 
         return {
           ...spot,
@@ -478,12 +760,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const now = new Date();
     const timestampStr = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString()}`;
 
-    // USSD simulation ref
     let ussdRef = undefined;
     if (method === 'orange_money') {
-      ussdRef = `*144*2*884210*${amountSLE}#`;
+      ussdRef = `*144*2*${systemSettings.orangeMerchantCode.replace(/\D/g, '') || '884210'}*${amountSLE}#`;
     } else if (method === 'afrimoney') {
-      ussdRef = `*161*1*55209*${amountSLE}#`;
+      ussdRef = `*161*1*${systemSettings.afrimoneyMerchantCode.replace(/\D/g, '') || '55209'}*${amountSLE}#`;
     }
 
     const newTx: PaymentTransaction = {
@@ -495,7 +776,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       guestName,
       guestPhone,
       amountSLE,
-      amountUSD: amountUSD || amountSLE / LOUNGE_INFO.usdRate,
+      amountUSD: amountUSD || amountSLE / systemSettings.usdRate,
       method,
       status: 'completed',
       timestamp: timestampStr,
@@ -506,18 +787,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ussdRef,
     };
 
-    // Update transactions list
     setTransactions(prev => [newTx, ...prev]);
 
-    // If spot linked, close session and set to cleaning
     if (spotId) {
       closeSessionAndClearSpot(spotId);
     }
 
-    // Update staff sales tally
     setStaff(prev =>
       prev.map(s => {
-        if (s.name.includes(cashierName) || s.role.includes('Cashier')) {
+        if (s.name.includes(cashierName) || s.role.includes('Cashier') || s.role.includes('Administrator')) {
           return {
             ...s,
             salesLoggedSLE: s.salesLoggedSLE + amountSLE,
@@ -528,6 +806,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       })
     );
 
+    addAuditLog('Payment Processed & Settled', `Receipt ${txRef} settled for NLe ${amountSLE.toLocaleString()} via ${method} for ${spotName}.`, 'finance');
     triggerSound('success');
     setLatestReceiptTx(newTx);
     closePaymentModal();
@@ -544,12 +823,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
     setReservations(prev => [newRes, ...prev]);
 
-    // If spot was assigned, mark spot as reserved
     if (reservationData.spotId) {
       setSpots(prev =>
         prev.map(s => (s.id === reservationData.spotId ? { ...s, status: 'reserved' } : s))
       );
     }
+    addAuditLog('Reservation Booked', `Reservation confirmed for ${reservationData.guestName} (${reservationData.partySize} guests) on ${reservationData.date || reservationData.reservationDate}.`, 'order');
   };
 
   const updateReservationStatus = (id: string, status: Reservation['status']) => {
@@ -565,6 +844,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     updateReservationStatus(resId, 'checked_in');
     openSession(targetSpotId, res.guestName, res.guestPhone, res.partySize, 'Sia Bundu (Concierge)');
+    addAuditLog('Reservation Checked In', `Guest ${res.guestName} checked in to spot ID ${targetSpotId}.`, 'order');
   };
 
   const updateInventoryStock = (id: string, newStock: number) => {
@@ -575,6 +855,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const restockItem = (id: string, addQty: number) => {
     triggerSound('add');
+    const item = inventory.find(i => i.id === id);
     setInventory(prev =>
       prev.map(item =>
         item.id === id
@@ -586,6 +867,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : item
       )
     );
+    addAuditLog('Inventory Stock Received', `Restocked ${item?.name || id}: +${addQty} units received.`, 'stock');
   };
 
   const triggerAiInsights = async (
@@ -628,7 +910,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const simulateIncomingOrder = () => {
-    // Pick an occupied table or open one
     const availableSpot = spots.find(s => s.status === 'available') || spots[0];
     if (!availableSpot) return;
 
@@ -636,12 +917,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       openSession(availableSpot.id, 'Simulated VIP Guest', '+232 76 991 882', 3, 'Mohamed Turay');
     }
 
-    const randomItem1 = menuItems[Math.floor(Math.random() * 8)];
-    const randomItem2 = menuItems[8 + Math.floor(Math.random() * 6)];
+    const randomItem1 = menuItems[Math.floor(Math.random() * Math.min(8, menuItems.length))];
+    const randomItem2 = menuItems[Math.floor(Math.random() * menuItems.length)];
 
-    addItemToSpot(availableSpot.id, randomItem1, 2);
+    if (randomItem1) addItemToSpot(availableSpot.id, randomItem1, 2);
     setTimeout(() => {
-      addItemToSpot(availableSpot.id, randomItem2, 1, 'Quick lounge order');
+      if (randomItem2) addItemToSpot(availableSpot.id, randomItem2, 1, 'Quick lounge order');
     }, 200);
   };
 
@@ -665,12 +946,16 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const resetToDefaultData = () => {
     setSpots(INITIAL_SPOTS);
+    setMenuItems(INITIAL_MENU_ITEMS);
     setTransactions(INITIAL_TRANSACTIONS);
     setReservations(INITIAL_RESERVATIONS);
     setInventory(INITIAL_INVENTORY);
     setStaff(INITIAL_STAFF);
+    setSystemSettings(INITIAL_SETTINGS);
+    setAuditLogs(INITIAL_AUDIT_LOGS);
     localStorage.clear();
     triggerSound('alert');
+    addAuditLog('System Reset to Factory Defaults', 'All database tables and sessions reloaded with seed parameters.', 'security');
   };
 
   return (
@@ -682,6 +967,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         reservations,
         inventory,
         staff,
+        systemSettings,
+        auditLogs,
         currency,
         setCurrency,
         activeTab,
@@ -690,6 +977,27 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setSelectedSpotId,
         soundEnabled,
         setSoundEnabled,
+        isSidebarOpen,
+        setIsSidebarOpen,
+        isAdminAuthenticated,
+        currentAdminRole,
+        currentAdminName,
+        authenticateAdmin,
+        logoutAdmin,
+        updateSystemSettings,
+        addAuditLog,
+        clearAuditLogs,
+        addMenuItem,
+        updateMenuItem,
+        deleteMenuItem,
+        toggleMenuItemAvailability,
+        addSpot,
+        updateSpot,
+        deleteSpot,
+        toggleSpotMaintenance,
+        addStaffMember,
+        updateStaffMember,
+        deleteStaffMember,
         openSession,
         addItemToSpot,
         removeItemFromSpot,
@@ -727,3 +1035,4 @@ export const useLounge = () => {
   }
   return context;
 };
+

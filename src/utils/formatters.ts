@@ -1,6 +1,13 @@
 import { Currency } from '../types';
 import { LOUNGE_INFO } from '../data/initialData';
 
+export function formatCurrencySLE(amount: number): string {
+  return `NLe ${new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)}`;
+}
+
 export function formatMoney(amountSLE: number, currency: Currency = 'SLE', customUSD?: number): string {
   if (currency === 'USD') {
     const usd = customUSD !== undefined ? customUSD : amountSLE / LOUNGE_INFO.usdRate;

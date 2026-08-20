@@ -1,4 +1,4 @@
-import { LoungeSpot, MenuItem, PaymentTransaction, Reservation, InventoryItem, StaffMember } from '../types';
+import { LoungeSpot, MenuItem, PaymentTransaction, Reservation, InventoryItem, StaffMember, SystemSettings, AuditLogEntry } from '../types';
 
 export const LOUNGE_INFO = {
   name: "My Tripple A's Lounge & Guest House",
@@ -1034,5 +1034,71 @@ export const PAYMENT_METHOD_STATS = [
   { name: 'Cards (Visa/MC)', value: 15, color: '#0EA5E9' },
   { name: 'Cash Register', value: 10, color: '#10B981' },
   { name: 'Split / Other', value: 5, color: '#F43F5E' }
+];
+
+export const INITIAL_SETTINGS: SystemSettings = {
+  loungeName: "My Tripple A's Lounge & Guest House",
+  shortName: "My Tripple A's",
+  tagline: "VIP Nightlife, Craft Cocktails & Luxury Guest Rooms",
+  address: "26 Tiangay Street, Lewabu",
+  landmark: "Behind Musa St. Market, Bo - Kenema Highway",
+  city: "Bo, Sierra Leone",
+  primaryPhone: "+232 76 646 324",
+  secondaryPhone: "+232 76 665 910",
+  usdRate: 22.5,
+  serviceChargeRate: 0.05,
+  enableServiceCharge: true,
+  gstTaxRate: 0.15,
+  enableGstTax: false,
+  orangeMerchantCode: "OM-884210",
+  afrimoneyMerchantCode: "AF-55209",
+  adminPin: "1234",
+  wifiSsid: "Tripple_As_VIP_Guest",
+  wifiPassword: "BoNightlife2026",
+  receiptHeaderMessage: "WELCOME TO MY TRIPPLE A'S LOUNGE & GUEST HOUSE",
+  receiptFooterMessage: "Thank you for patronizing Bo's Premier Hospitality Hub! Come again soon.",
+  bankName: "Rokel Commercial Bank (SL) Ltd",
+  bankAccountName: "MY TRIPPLE A'S ENTERPRISE",
+  bankAccountNumber: "02-10894726-01",
+  bankSwiftCode: "ROKLSLFR"
+};
+
+export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
+  {
+    id: 'log-1',
+    timestamp: '2026-08-20 04:30:15',
+    actor: 'Administrator (Admin)',
+    role: 'Super Admin',
+    action: 'System Boot & Configuration',
+    details: 'Loaded POS parameters, Orange Money & Afrimoney merchant endpoints for Bo branch.',
+    category: 'system'
+  },
+  {
+    id: 'log-2',
+    timestamp: '2026-08-20 04:45:20',
+    actor: 'Fatima Tarawally',
+    role: 'Cashier & Night Auditor',
+    action: 'Cash Float Initialized',
+    details: 'Opening drawer cash float set to NLe 1,500.00 at Shift 1.',
+    category: 'finance'
+  },
+  {
+    id: 'log-3',
+    timestamp: '2026-08-20 05:10:00',
+    actor: 'Alhaji Mansaray',
+    role: 'Head Bartender',
+    action: 'Stock Audit Verified',
+    details: 'Bar stock verified: Star Beers (48 bottles), Hennessy VSOP (4 bottles).',
+    category: 'stock'
+  },
+  {
+    id: 'log-4',
+    timestamp: '2026-08-20 05:22:40',
+    actor: 'Administrator (Admin)',
+    role: 'Super Admin',
+    action: 'Menu Price Adjustment',
+    details: 'Updated Tripple A Gold Sunset price to NLe 120.00.',
+    category: 'menu'
+  }
 ];
 

@@ -8,7 +8,7 @@ export type SpotArea =
   | 'guest_suite'
   | 'poolside_cabana';
 
-export type SpotStatus = 'available' | 'occupied' | 'reserved' | 'bill_requested' | 'cleaning';
+export type SpotStatus = 'available' | 'occupied' | 'reserved' | 'bill_requested' | 'cleaning' | 'maintenance';
 
 export type MenuCategory = 
   | 'cocktails'
@@ -31,6 +31,7 @@ export interface MenuItem {
   isKitchenSpecial?: boolean;
   badge?: string;
   image?: string;
+  isAvailable?: boolean;
 }
 
 export interface OrderItem {
@@ -78,6 +79,7 @@ export interface LoungeSpot {
   currentSession?: TableSession;
   amenities?: string[]; // e.g., ["AC", "DSTV", "VIP Plush Sofa", "USB Fast Charge"]
   position: { x: number; y: number }; // For visual 2D floor diagram layout
+  pricePerNightSLE?: number;
 }
 
 export type PaymentMethod = 
@@ -122,6 +124,8 @@ export interface Reservation {
   guestEmail?: string;
   date: string; // YYYY-MM-DD
   time: string; // HH:mm
+  reservationDate?: string;
+  reservationTime?: string;
   spotId?: string;
   spotName?: string;
   spotArea?: SpotArea;
@@ -152,11 +156,54 @@ export interface InventoryItem {
 export interface StaffMember {
   id: string;
   name: string;
-  role: 'General Manager' | 'Head Bartender' | 'Floor Captain' | 'Senior Server' | 'Cashier & Night Auditor' | 'Front Desk Concierge';
+  role: 'General Manager' | 'Head Bartender' | 'Floor Captain' | 'Senior Server' | 'Cashier & Night Auditor' | 'Front Desk Concierge' | 'Administrator';
   phone: string;
   status: 'on_shift' | 'break' | 'off_shift';
   shiftStartedAt: string;
+  shift?: string;
   salesLoggedSLE: number;
   ordersHandled: number;
   avatarColor: string;
+  pin?: string;
+  email?: string;
 }
+
+export type AdminRole = 'Super Admin' | 'General Manager' | 'Shift Supervisor' | 'POS Cashier';
+
+export interface SystemSettings {
+  loungeName: string;
+  shortName: string;
+  tagline: string;
+  address: string;
+  landmark: string;
+  city: string;
+  primaryPhone: string;
+  secondaryPhone: string;
+  usdRate: number;
+  serviceChargeRate: number;
+  enableServiceCharge: boolean;
+  gstTaxRate: number;
+  enableGstTax: boolean;
+  orangeMerchantCode: string;
+  afrimoneyMerchantCode: string;
+  adminPin: string;
+  wifiSsid: string;
+  wifiPassword: string;
+  receiptHeaderMessage: string;
+  receiptFooterMessage: string;
+  bankName: string;
+  bankAccountName: string;
+  bankAccountNumber: string;
+  bankSwiftCode: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  actor: string;
+  role: string;
+  action: string;
+  details: string;
+  category: 'menu' | 'spots' | 'staff' | 'finance' | 'settings' | 'order' | 'security' | 'stock' | 'system';
+}
+

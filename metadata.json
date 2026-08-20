@@ -1,6 +1,6 @@
 {
   "name": "My Tripple A's Lounge & Guest House Management",
-  "description": "Real-time lounge & guest house operations dashboard with table & room tracking, live POS ordering, mobile money (Orange & Afrimoney) payment gateway, AI shift analytics, and receipt dispatch.",
+  "description": "Real-time lounge and guest house management dashboard with left-hand system navigation, administrator control center for live pricing and floor layout management, Orange Money & Afrimoney mobile payments, reservations, and AI shift analytics for Bo, Sierra Leone.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
