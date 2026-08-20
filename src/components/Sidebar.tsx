@@ -117,6 +117,14 @@ export const Sidebar: React.FC = () => {
       category: 'operations',
     },
     {
+      id: 'services',
+      label: 'Amenities & Services',
+      icon: <Sparkles className="w-5 h-5 text-amber-400" />,
+      badge: '20+ Active',
+      badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+      category: 'operations',
+    },
+    {
       id: 'inventory',
       label: 'Bar & Kitchen Stock',
       icon: <Package className="w-5 h-5" />,

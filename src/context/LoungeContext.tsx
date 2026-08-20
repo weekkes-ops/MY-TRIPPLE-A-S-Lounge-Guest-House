@@ -11,7 +11,9 @@ import {
   PaymentMethod,
   SystemSettings,
   AuditLogEntry,
-  AdminRole
+  AdminRole,
+  LoungeService,
+  ServiceRequest
 } from '../types';
 import { 
   INITIAL_SPOTS, 
@@ -22,12 +24,14 @@ import {
   INITIAL_STAFF, 
   LOUNGE_INFO,
   INITIAL_SETTINGS,
-  INITIAL_AUDIT_LOGS
+  INITIAL_AUDIT_LOGS,
+  INITIAL_SERVICES,
+  INITIAL_SERVICE_REQUESTS
 } from '../data/initialData';
 import { generateTxRef, generateVerificationCode } from '../utils/formatters';
 import { playBeep } from '../utils/audio';
 
-export type AppTab = 'floor' | 'pos' | 'payments' | 'reservations' | 'inventory' | 'analytics' | 'staff' | 'admin';
+export type AppTab = 'floor' | 'pos' | 'payments' | 'reservations' | 'services' | 'inventory' | 'analytics' | 'staff' | 'admin';
 
 interface LoungeContextType {
   spots: LoungeSpot[];
@@ -38,6 +42,8 @@ interface LoungeContextType {
   staff: StaffMember[];
   systemSettings: SystemSettings;
   auditLogs: AuditLogEntry[];
+  services: LoungeService[];
+  serviceRequests: ServiceRequest[];
   currency: Currency;
   setCurrency: (c: Currency) => void;
   activeTab: AppTab;
@@ -48,6 +54,12 @@ interface LoungeContextType {
   setSoundEnabled: (v: boolean) => void;
   isSidebarOpen: boolean;
   setIsSidebarOpen: (v: boolean) => void;
+  
+  // Amenities & Services actions
+  addServiceRequest: (request: Omit<ServiceRequest, 'id' | 'requestedAt'>) => void;
+  updateServiceRequestStatus: (id: string, status: ServiceRequest['status']) => void;
+  toggleServiceAvailability: (id: string) => void;
+  dispatchServiceToSpot: (serviceId: string, spotId: string, notes?: string) => void;
   
   // Administrator & Auth controls
   isAdminAuthenticated: boolean;
@@ -135,6 +147,8 @@ const STORAGE_KEYS = {
   SETTINGS: 'tripple_a_settings_v2',
   AUDIT: 'tripple_a_audit_v2',
   CURRENCY: 'tripple_a_currency_v2',
+  SERVICES: 'tripple_a_services_v2',
+  SERVICE_REQUESTS: 'tripple_a_service_requests_v2',
 };
 
 export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -153,6 +167,24 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return saved ? JSON.parse(saved) : INITIAL_MENU_ITEMS;
     } catch {
       return INITIAL_MENU_ITEMS;
+    }
+  });
+
+  const [services, setServices] = useState<LoungeService[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SERVICES);
+      return saved ? JSON.parse(saved) : INITIAL_SERVICES;
+    } catch {
+      return INITIAL_SERVICES;
+    }
+  });
+
+  const [serviceRequests, setServiceRequests] = useState<ServiceRequest[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SERVICE_REQUESTS);
+      return saved ? JSON.parse(saved) : INITIAL_SERVICE_REQUESTS;
+    } catch {
+      return INITIAL_SERVICE_REQUESTS;
     }
   });
 
@@ -312,6 +344,82 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       console.warn('Storage sync error', e);
     }
   }, [currency]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services));
+    } catch (e) {
+      console.warn('Storage sync error', e);
+    }
+  }, [services]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SERVICE_REQUESTS, JSON.stringify(serviceRequests));
+    } catch (e) {
+      console.warn('Storage sync error', e);
+    }
+  }, [serviceRequests]);
+
+  const addServiceRequest = (req: Omit<ServiceRequest, 'id' | 'requestedAt'>) => {
+    const now = new Date();
+    const timestamp = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    const newReq: ServiceRequest = {
+      ...req,
+      id: `req-${Date.now()}`,
+      requestedAt: timestamp
+    };
+    setServiceRequests(prev => [newReq, ...prev]);
+    triggerSound('add');
+    addAuditLog('New Service Dispatched', `Dispatched "${req.serviceName}" to ${req.spotName} for ${req.guestName}`, 'system');
+  };
+
+  const updateServiceRequestStatus = (id: string, status: ServiceRequest['status']) => {
+    setServiceRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+    triggerSound('click');
+    addAuditLog('Service Status Updated', `Service ticket #${id} status changed to ${status}`, 'system');
+  };
+
+  const toggleServiceAvailability = (id: string) => {
+    setServices(prev => prev.map(s => s.id === id ? { ...s, isAvailable: !s.isAvailable } : s));
+    triggerSound('click');
+  };
+
+  const dispatchServiceToSpot = (serviceId: string, spotId: string, notes?: string) => {
+    const srv = services.find(s => s.id === serviceId);
+    const spot = spots.find(s => s.id === spotId);
+    if (!srv || !spot) return;
+
+    const guestName = spot.currentSession?.guestName || 'Walk-in VIP Guest';
+    const guestPhone = spot.currentSession?.guestPhone || '';
+
+    addServiceRequest({
+      serviceId: srv.id,
+      serviceName: srv.name,
+      spotId: spot.id,
+      spotName: spot.name,
+      guestName,
+      guestPhone,
+      status: 'in_progress',
+      assignedStaff: spot.currentSession?.serverName || 'Duty Concierge',
+      notes: notes || `Direct dispatch to ${spot.code}`,
+      chargeSLE: srv.priceSLE
+    });
+
+    if (spot.currentSession && srv.priceSLE > 0) {
+      const serviceMenuItem: MenuItem = {
+        id: 'srv-item-' + srv.id,
+        name: srv.name,
+        category: 'lounge_services',
+        description: srv.description,
+        priceSLE: srv.priceSLE,
+        priceUSD: srv.priceUSD,
+        stock: 999,
+        image: srv.icon
+      };
+      addItemToSpot(spot.id, serviceMenuItem, 1, notes || 'Dispatched VIP Service');
+    }
+  };
 
   const triggerSound = (type: 'click' | 'add' | 'success' | 'alert' | 'ussd') => {
     if (soundEnabled) {
@@ -953,6 +1061,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setStaff(INITIAL_STAFF);
     setSystemSettings(INITIAL_SETTINGS);
     setAuditLogs(INITIAL_AUDIT_LOGS);
+    setServices(INITIAL_SERVICES);
+    setServiceRequests(INITIAL_SERVICE_REQUESTS);
     localStorage.clear();
     triggerSound('alert');
     addAuditLog('System Reset to Factory Defaults', 'All database tables and sessions reloaded with seed parameters.', 'security');
@@ -969,6 +1079,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         staff,
         systemSettings,
         auditLogs,
+        services,
+        serviceRequests,
         currency,
         setCurrency,
         activeTab,
@@ -979,6 +1091,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setSoundEnabled,
         isSidebarOpen,
         setIsSidebarOpen,
+        addServiceRequest,
+        updateServiceRequestStatus,
+        toggleServiceAvailability,
+        dispatchServiceToSpot,
         isAdminAuthenticated,
         currentAdminRole,
         currentAdminName,

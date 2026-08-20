@@ -5,8 +5,7 @@ export type SpotArea =
   | 'rooftop_terrace'
   | 'main_bar'
   | 'garden_pavilion'
-  | 'guest_suite'
-  | 'poolside_cabana';
+  | 'guest_suite';
 
 export type SpotStatus = 'available' | 'occupied' | 'reserved' | 'bill_requested' | 'cleaning' | 'maintenance';
 
@@ -17,7 +16,38 @@ export type MenuCategory =
   | 'kitchen_grill'
   | 'shisha_lounge'
   | 'guest_rooms'
-  | 'soft_beverages';
+  | 'soft_beverages'
+  | 'lounge_services';
+
+export interface LoungeService {
+  id: string;
+  name: string;
+  category: 'lodging' | 'nightlife' | 'dining' | 'logistics' | 'security';
+  description: string;
+  priceSLE: number;
+  priceUSD: number;
+  icon: string;
+  isComplimentary?: boolean;
+  isAvailable: boolean;
+  operatingHours: string;
+  popularFor: string;
+  features: string[];
+}
+
+export interface ServiceRequest {
+  id: string;
+  serviceId: string;
+  serviceName: string;
+  spotId?: string;
+  spotName: string;
+  guestName: string;
+  guestPhone?: string;
+  requestedAt: string;
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  assignedStaff?: string;
+  notes?: string;
+  chargeSLE?: number;
+}
 
 export interface MenuItem {
   id: string;

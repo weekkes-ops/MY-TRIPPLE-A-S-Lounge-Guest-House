@@ -8,6 +8,15 @@ export function formatCurrencySLE(amount: number): string {
   }).format(amount)}`;
 }
 
+export function formatCurrencyUSD(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
 export function formatMoney(amountSLE: number, currency: Currency = 'SLE', customUSD?: number): string {
   if (currency === 'USD') {
     const usd = customUSD !== undefined ? customUSD : amountSLE / LOUNGE_INFO.usdRate;

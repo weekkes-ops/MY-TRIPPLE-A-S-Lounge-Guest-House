@@ -72,6 +72,8 @@ export const PosTerminal: React.FC = () => {
         return <Sparkles className="w-4 h-4 text-sky-400" />;
       case 'guest_rooms':
         return <BedDouble className="w-4 h-4 text-emerald-400" />;
+      case 'lounge_services':
+        return <Sparkles className="w-4 h-4 text-amber-400" />;
       case 'soft_beverages':
         return <Coffee className="w-4 h-4 text-sky-300" />;
       default:
@@ -192,6 +194,17 @@ export const PosTerminal: React.FC = () => {
               }`}
             >
               🛏️ Rooms & Suites
+            </button>
+
+            <button
+              onClick={() => setSelectedCategory('lounge_services')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                selectedCategory === 'lounge_services'
+                  ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              ✨ VIP Services & Amenities
             </button>
 
             <button

@@ -10,6 +10,7 @@ import { InventoryManager } from './components/InventoryManager';
 import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { StaffShiftModal } from './components/StaffShiftModal';
 import { AdminControlCenter } from './components/AdminControlCenter';
+import { ServicesAmenitiesHub } from './components/ServicesAmenitiesHub';
 import { PaymentModal } from './components/PaymentModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { AiAssistantDrawer } from './components/AiAssistantDrawer';
@@ -33,6 +34,7 @@ const MainDashboardContent: React.FC = () => {
           {activeTab === 'pos' && <PosTerminal />}
           {activeTab === 'payments' && <PaymentsHistoryView />}
           {activeTab === 'reservations' && <ReservationsManager />}
+          {activeTab === 'services' && <ServicesAmenitiesHub />}
           {activeTab === 'inventory' && <InventoryManager />}
           {activeTab === 'analytics' && <AnalyticsDashboard />}
           {activeTab === 'staff' && <StaffShiftModal />}

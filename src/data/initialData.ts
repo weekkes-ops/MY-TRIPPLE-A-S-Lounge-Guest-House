@@ -1,4 +1,4 @@
-import { LoungeSpot, MenuItem, PaymentTransaction, Reservation, InventoryItem, StaffMember, SystemSettings, AuditLogEntry } from '../types';
+import { LoungeSpot, MenuItem, PaymentTransaction, Reservation, InventoryItem, StaffMember, SystemSettings, AuditLogEntry, LoungeService, ServiceRequest } from '../types';
 
 export const LOUNGE_INFO = {
   name: "My Tripple A's Lounge & Guest House",
@@ -296,6 +296,127 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
     priceUSD: 1.56,
     stock: 65,
     image: '🍺'
+  },
+
+  // VIP Lounge Experiences & Guest House Services
+  {
+    id: 'm25',
+    name: 'VIP Private Karaoke Suite (2-Hour Pass)',
+    category: 'lounge_services',
+    description: 'Soundproof private karaoke suite equipped with Bose surround sound, 2 wireless Shure mics, 65" 4K Smart Screen and private host',
+    priceSLE: 350,
+    priceUSD: 15.56,
+    stock: 10,
+    isPopular: true,
+    badge: 'VIP Favorite',
+    image: '🎤'
+  },
+  {
+    id: 'm26',
+    name: 'VIP Bottle Sparkler & DJ Shoutout Celebration',
+    category: 'lounge_services',
+    description: 'Glamorous champagne/spirit sparkler presentation with custom LED board, VIP showgirls parade & live DJ shoutout',
+    priceSLE: 200,
+    priceUSD: 8.89,
+    stock: 50,
+    isPopular: true,
+    badge: 'Celebration',
+    image: '✨'
+  },
+  {
+    id: 'm27',
+    name: 'Bo-to-Freetown Executive SUV Private Shuttle',
+    category: 'lounge_services',
+    description: 'Dedicated air-conditioned luxury SUV private transfer between Bo and Freetown / Lungi Airport with professional chauffeur',
+    priceSLE: 2800,
+    priceUSD: 124.44,
+    stock: 4,
+    badge: 'Executive Travel',
+    image: '🚘'
+  },
+  {
+    id: 'm28',
+    name: 'Bo-to-Kenema Highway Fast Chauffeur Shuttle',
+    category: 'lounge_services',
+    description: 'Fast, secure private transfer along the Bo-Kenema highway corridor',
+    priceSLE: 1200,
+    priceUSD: 53.33,
+    stock: 6,
+    image: '🚐'
+  },
+  {
+    id: 'm29',
+    name: 'Express Guest Laundry & Steam Press (5-Item Bag)',
+    category: 'lounge_services',
+    description: '2-hour express washing, drying, sanitization & crisp steam ironing for guest house residents and VIP lounge guests',
+    priceSLE: 150,
+    priceUSD: 6.67,
+    stock: 30,
+    badge: 'Express Service',
+    image: '👔'
+  },
+  {
+    id: 'm30',
+    name: 'Executive Vehicle Hand Wash & Detailing',
+    category: 'lounge_services',
+    description: 'Exterior high-pressure foam wash, tire shine, interior vacuum & scenting while you dine and relax in the lounge',
+    priceSLE: 100,
+    priceUSD: 4.44,
+    stock: 25,
+    image: '🚗'
+  },
+  {
+    id: 'm31',
+    name: 'Tournament Snooker Table 1-Hour Exclusive Pass',
+    category: 'lounge_services',
+    description: 'Private 1-hour session on our slate tournament pool table with chalk, cues, and digital scoring monitor',
+    priceSLE: 80,
+    priceUSD: 3.56,
+    stock: 12,
+    image: '🎱'
+  },
+  {
+    id: 'm32',
+    name: 'Rooftop Terrace Banquet & Event Setup Deposit',
+    category: 'lounge_services',
+    description: 'Exclusive rental package including sound system, banquet seating, ambient lighting & dedicated bar team for up to 60 guests',
+    priceSLE: 3500,
+    priceUSD: 155.56,
+    stock: 2,
+    badge: 'Events',
+    image: '🎉'
+  },
+  {
+    id: 'm33',
+    name: 'Late 4:00 PM Extended Checkout Privilege',
+    category: 'lounge_services',
+    description: 'Extended room access until 4:00 PM for guest rooms and suites',
+    priceSLE: 300,
+    priceUSD: 13.33,
+    stock: 6,
+    image: '⏰'
+  },
+  {
+    id: 'm34',
+    name: 'VIP Fruit & Artisan Cheese Platter',
+    category: 'kitchen_grill',
+    description: 'Selection of tropical sliced fruits (pineapple, papaya, mango), imported cheeses, crackers & honey glaze',
+    priceSLE: 220,
+    priceUSD: 9.78,
+    stock: 20,
+    badge: 'Suite Special',
+    image: '🧀'
+  },
+  {
+    id: 'm35',
+    name: 'Full Sierra Leone Breakfast & Fresh Juice Set',
+    category: 'kitchen_grill',
+    description: 'Fresh scrambled eggs, grilled sausages, baked beans, toast, sweet plantains, roasted groundnut butter and freshly squeezed orange juice',
+    priceSLE: 150,
+    priceUSD: 6.67,
+    stock: 40,
+    badge: 'Morning Special',
+    image: '🍳'
   }
 ];
 
@@ -692,14 +813,372 @@ export const INITIAL_SPOTS: LoungeSpot[] = [
   },
   {
     id: 'spot-suite-202',
-    name: 'Executive Suite 202',
+    name: 'Executive Suite 202 (Garden & City View)',
     code: 'STE-202',
     area: 'guest_suite',
     type: 'room',
     capacity: 2,
     status: 'reserved',
-    amenities: ['Balcony View', 'King Bed', 'AC'],
+    amenities: ['24/7 Solar Power', 'Starlink 200Mbps Wi-Fi', 'Solar Hot Shower', 'Smart DSTV 50"', 'Balcony Garden View', 'King Bed', 'Executive Workstation Desk'],
     position: { x: 82, y: 88 }
+  },
+
+  // Entertainment, Gaming & Specialized Spaces
+  {
+    id: 'spot-karaoke-1',
+    name: 'VIP Private Soundproof Karaoke Lounge',
+    code: 'KARAOKE-01',
+    area: 'vip_lounge',
+    type: 'cabana',
+    capacity: 10,
+    status: 'available',
+    amenities: ['Bose 5.1 Surround Audio', 'Dual Shure Wireless Mics', '65" 4K Smart Display', 'RGB Disco Mood Lights', 'Dedicated Private Server', 'Acoustic Soundproofing'],
+    position: { x: 50, y: 22 }
+  },
+  {
+    id: 'spot-snooker-1',
+    name: 'Snooker & Tournament Pool Lounge',
+    code: 'SNOOKER-01',
+    area: 'main_bar',
+    type: 'table',
+    capacity: 6,
+    status: 'available',
+    amenities: ['Championship Slate Pool Table', 'Digital Scoreboard Monitor', 'High-top Spectator Seating', 'Cue Sticks & Chalk Set', 'Bar Service'],
+    position: { x: 50, y: 58 }
+  },
+  {
+    id: 'spot-roof-3',
+    name: 'Rooftop DJ Stage & Afrobeats Lounge 03',
+    code: 'ROOF-03',
+    area: 'rooftop_terrace',
+    type: 'table',
+    capacity: 12,
+    status: 'available',
+    amenities: ['Resident DJ Front Row View', 'Stage Lighting & Laser Effects', 'Nightly Afrobeats Live Sound', 'Highway Skyline View', 'Private Ice Chiller'],
+    position: { x: 92, y: 22 }
+  }
+];
+
+export const INITIAL_SERVICES: LoungeService[] = [
+  // 1. Lodging & Guest House
+  {
+    id: 'srv-power',
+    name: '24/7 Uninterrupted Solar & Standby Gen Power',
+    category: 'lodging',
+    description: 'Continuous 24-hour dual-source electrical supply via high-capacity solar inverter battery banks paired with heavy-duty backup Perkins diesel generator.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '⚡',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '24 Hours / 7 Days',
+    popularFor: 'All Guest Rooms & VIP Lounges',
+    features: ['Zero blackout transition', 'Powers air conditioners & refrigerators 24/7', 'Surge protected sockets throughout']
+  },
+  {
+    id: 'srv-wifi',
+    name: 'Ultra High-Speed Starlink & 4G Wi-Fi',
+    category: 'lodging',
+    description: 'Low-latency satellite internet (up to 220 Mbps download) blanketing the entire facility with seamless mesh roaming from guest rooms to the rooftop terrace.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '📶',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '24 Hours / 7 Days',
+    popularFor: 'Remote work, video streaming, sports betting & WhatsApp calls',
+    features: ['220 Mbps low-latency Starlink connection', 'QR Code fast login without typing passwords', 'Separate high-priority bandwidth for overnight guests']
+  },
+  {
+    id: 'srv-hotwater',
+    name: 'Solar Pressurized Hot Water Rain Showers',
+    category: 'lodging',
+    description: 'High-pressure multi-function rainfall showers supplied with 24/7 solar thermo-heated clean water in every en-suite guest bathroom.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '🚿',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '24 Hours / 7 Days',
+    popularFor: 'Guest House Residents & Rest Pass Visitors',
+    features: ['Instant hot water on demand', 'Imported eco-rainfall shower heads', 'Complimentary herbal bath amenities']
+  },
+  {
+    id: 'srv-laundry',
+    name: 'Express Laundry, Sanitization & Steam Pressing',
+    category: 'lodging',
+    description: 'Fast 2-hour laundry and professional steam ironing service for business suits, traditional Sierra Leonean ronko / agbada attire, and casual wear.',
+    priceSLE: 150,
+    priceUSD: 6.67,
+    icon: '👔',
+    isComplimentary: false,
+    isAvailable: true,
+    operatingHours: '07:00 - 22:00 Daily',
+    popularFor: 'Traveling executives, wedding guests & overnight residents',
+    features: ['2-Hour express turnaround available', 'Delicate fabric care for African lace & linen', 'Delivered directly on hangers to your room/suite']
+  },
+  {
+    id: 'srv-turndown',
+    name: 'Daily Housekeeping & Fresh Linen Turndown',
+    category: 'lodging',
+    description: 'Daily room servicing with 400-thread-count sanitized Egyptian cotton sheets, fresh plush bath towels, and soothing lavender room aromatizer.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '🛏️',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '08:00 - 18:00 Daily',
+    popularFor: 'Overnight Guest House Stays',
+    features: ['Antiseptic UV bed sterilization', 'Nightly evening turndown with complimentary mint chocolates', 'Extra pillows & duvet upon request']
+  },
+
+  // 2. VIP Lounge & Nightlife Experiences
+  {
+    id: 'srv-karaoke',
+    name: 'VIP Private Soundproof Karaoke Room',
+    category: 'nightlife',
+    description: 'Fully soundproof private lounge equipped with Bose 5.1 surround sound, dual Shure wireless microphones, 65" 4K Smart TV, and 50,000+ international & Afrobeats karaoke tracks.',
+    priceSLE: 350,
+    priceUSD: 15.56,
+    icon: '🎤',
+    isComplimentary: false,
+    isAvailable: true,
+    operatingHours: '16:00 - 04:00 Daily',
+    popularFor: 'Birthday celebrations, private bachelor parties & VIP sing-alongs',
+    features: ['Bose 5.1 surround sound amplifier', 'Dual wireless microphones with pitch reverb', 'Dedicated private server call button', 'Up to 10 guests capacity']
+  },
+  {
+    id: 'srv-sparkler',
+    name: 'VIP Bottle Sparkler & DJ Celebration Show',
+    category: 'nightlife',
+    description: 'Sensational bottle presentation featuring glowing LED ice buckets, pyrotechnic sparkler flares, VIP hostess parade, and personalized live DJ shoutout over the soundstage.',
+    priceSLE: 200,
+    priceUSD: 8.89,
+    icon: '✨',
+    isComplimentary: false,
+    isAvailable: true,
+    operatingHours: '18:00 - 04:00 Daily',
+    popularFor: 'Champagne unboxings, birthdays, graduations & high-roller tables',
+    features: ['Handheld illuminated sparkler flares', 'Custom glowing alphanumeric marquee letters', 'Dedicated resident DJ hype announcement', 'Photo & video coverage']
+  },
+  {
+    id: 'srv-shisha',
+    name: 'Exotic Flavored Shisha & Hookah Lounge',
+    category: 'nightlife',
+    description: 'Custom premium Khalil Mamoon hookahs with ice cooling hoses, coconut shell coals, and premium imported Al Fakher / Starbuzz molasses flavors.',
+    priceSLE: 150,
+    priceUSD: 6.67,
+    icon: '💨',
+    isComplimentary: false,
+    isAvailable: true,
+    operatingHours: '14:00 - 04:00 Daily',
+    popularFor: 'Rooftop terrace chilling, garden pavilion relaxation & VIP booth groups',
+    features: ['Flavors: Double Apple, Mint Grape, Blueberry Ice, Love 66, Citrus Mint', 'Iced cooling hose attachment for smooth draw', 'Free coal refills managed by shisha masters']
+  },
+  {
+    id: 'srv-dj',
+    name: 'Resident DJ & Rooftop Afrobeats Soundstage',
+    category: 'nightlife',
+    description: 'Live DJ performances spinning the best of Afrobeats, Amapiano, Dancehall, R&B, Hip Hop and Sierra Leonean hits every evening on the open-air rooftop terrace.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '🎧',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '19:00 - Late (Wednesday to Sunday)',
+    popularFor: 'Weekend nightlife, dancing & rooftop terrace vibes',
+    features: ['Pioneer Pro DJ Console & Line Array Sound', 'Dynamic moving head laser & strobe lighting', 'Guest song requests via our digital portal']
+  },
+  {
+    id: 'srv-snooker',
+    name: 'Championship Snooker & American Pool Arena',
+    category: 'nightlife',
+    description: 'Full-size slate pool table with imported tournament felt, precision cues, digital score display, and cocktail service right at the table.',
+    priceSLE: 80,
+    priceUSD: 3.56,
+    icon: '🎱',
+    isComplimentary: false,
+    isAvailable: true,
+    operatingHours: '12:00 - 03:00 Daily',
+    popularFor: 'Friendly challenges, weekend pool tournaments & casual bar gaming',
+    features: ['Tournament grade slate bed & reactive cushions', 'Full set of Aramith phenolic balls', 'Chalk, cue rests and spectator bar stools']
+  },
+  {
+    id: 'srv-sports',
+    name: 'Giant HD Sports Projector & DSTV Supersport',
+    category: 'nightlife',
+    description: 'Live broadcast of English Premier League, UEFA Champions League, La Liga, NBA, and African Cup of Nations across dual 120" HD laser screens and multiple 65" 4K TVs.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '⚽',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: 'Match Days & 24/7 Highlights',
+    popularFor: 'Football fans, weekend match days & sports enthusiasts',
+    features: ['Ultra-bright 5000 Lumens HD projector', 'DSTV Premium with multiple decoders for concurrent matches', 'Stadium-feel crystal clear audio']
+  },
+
+  // 3. Dining & Culinary Services
+  {
+    id: 'srv-kitchen',
+    name: '24/7 Night Owl Kitchen & Pepper Soup Grill',
+    category: 'dining',
+    description: 'Full kitchen operating around the clock, serving piping hot goat meat pepper soup, whole grilled fresh Tilapia, spicy beef suya, and party jollof rice at any hour of the night.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '🍲',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '24 Hours / 7 Days Non-Stop',
+    popularFor: 'Late night cravings, post-party dining & room service delivery',
+    features: ['Freshly cooked on-order never reheated', 'Secret Bo traditional pepper spice marinade', 'Delivered piping hot to your table or room in under 25 mins']
+  },
+  {
+    id: 'srv-roomservice',
+    name: 'VIP In-Room Dining & Suite Service',
+    category: 'dining',
+    description: 'Full menu delivery to all guest rooms, presidential suites, and garden gazebos with stainless steel cloche covers, elegant glassware, and ice buckets.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '🛎️',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '24 Hours / 7 Days',
+    popularFor: 'In-house residents seeking privacy and convenience',
+    features: ['Zero delivery surcharge for overnight guests', 'Full cocktail & champagne bottle menu delivered', 'Breakfast-in-bed pre-ordering for early mornings']
+  },
+  {
+    id: 'srv-breakfast',
+    name: 'Complimentary Continental & African Breakfast',
+    category: 'dining',
+    description: 'Hot breakfast buffet served with eggs, sausages, baked beans, fried plantains, fresh Sierra Leone bread, locally roasted groundnut spread, tea, coffee & fresh fruit.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '🍳',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '07:00 - 10:30 Daily',
+    popularFor: 'All confirmed overnight suite guests',
+    features: ['Included free with all Executive & Presidential Rooms', 'Freshly brewed Sierra Leone coffee & herbal teas', 'Available for outside guests at NLe 150 ($6.67)']
+  },
+
+  // 4. Logistics, Transportation & Events
+  {
+    id: 'srv-shuttle-freetown',
+    name: 'Bo-to-Freetown & Lungi Airport Private SUV Chauffeur',
+    category: 'logistics',
+    description: 'Private chauffeur service in a modern air-conditioned Toyota Prado / Highlander SUV with luggage assistance, highway tolls included, and complimentary cold drinks.',
+    priceSLE: 2800,
+    priceUSD: 124.44,
+    icon: '🚘',
+    isComplimentary: false,
+    isAvailable: true,
+    operatingHours: 'On-Demand / 24-Hour Advance Booking',
+    popularFor: 'Airport arrivals/departures, embassy delegates & business travelers',
+    features: ['Professional licensed executive chauffeur', 'Full air-conditioning & mobile charging ports on board', 'Direct door-to-door transit between Bo and Freetown / Lungi']
+  },
+  {
+    id: 'srv-carwash',
+    name: 'VIP Hand Car Wash & Premium Detailing',
+    category: 'logistics',
+    description: 'On-site vehicle detailing while you enjoy food and drinks. High-pressure foam wash, tire dressing, interior vacuuming, dashboard conditioning & air freshening.',
+    priceSLE: 100,
+    priceUSD: 4.44,
+    icon: '🚗',
+    isComplimentary: false,
+    isAvailable: true,
+    operatingHours: '09:00 - 21:00 Daily',
+    popularFor: 'Lounge guests & highway travelers arriving in Bo',
+    features: ['High-gloss foam shampoo & spot-free rinse', 'Tire shine & rim brake dust cleaning', 'Interior deep vacuum & leather treatment']
+  },
+  {
+    id: 'srv-events',
+    name: 'Rooftop Hall & Garden Banquet Private Event Rental',
+    category: 'logistics',
+    description: 'Versatile indoor and outdoor event venues for up to 150 guests. Ideal for wedding receptions, birthday galas, corporate seminars, product launches & private banquets.',
+    priceSLE: 3500,
+    priceUSD: 155.56,
+    icon: '🎉',
+    isComplimentary: false,
+    isAvailable: true,
+    operatingHours: 'By Reservation & Event Schedule',
+    popularFor: 'Weddings, birthday galas, corporate annual dinners & family reunions',
+    features: ['Dedicated event coordinator & service staff', 'Full PA audio setup, wireless microphones & projector', 'Customizable catering packages and bar tabs']
+  },
+
+  // 5. Security, Financials & Facilities
+  {
+    id: 'srv-security',
+    name: '24/7 Armed Security & CCTV Perimeter Surveillance',
+    category: 'security',
+    description: 'Comprehensive security perimeter with professional armed security guards at main gates, secure vehicle parking barrier, and 32 high-definition night-vision CCTV cameras.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '🛡️',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '24 Hours / 365 Days Non-Stop',
+    popularFor: 'Total peace of mind for all guests, vehicles & overnight rooms',
+    features: ['24/7 Gated security guards with metal detector screening', 'Monitored vehicle parking with secure entry tickets', 'Continuous CCTV recording across all public perimeters']
+  },
+  {
+    id: 'srv-cashdesk',
+    name: 'Orange Money & Afrimoney Cash-In / Cash-Out Desk',
+    category: 'security',
+    description: 'On-site instant mobile money liquidity support. Guests can cash out, pay tabs via USSD, exchange USD/SLE currency, or settle bills without carrying large cash bundles.',
+    priceSLE: 0,
+    priceUSD: 0,
+    icon: '📱',
+    isComplimentary: true,
+    isAvailable: true,
+    operatingHours: '10:00 - 02:00 Daily',
+    popularFor: 'Seamless bill settlement, currency exchange & local banking convenience',
+    features: ['Official Orange Money merchant point (OM-884210)', 'Official Afrimoney merchant point (AF-55209)', 'Central Bank verified USD/SLE exchange rate']
+  }
+];
+
+export const INITIAL_SERVICE_REQUESTS: ServiceRequest[] = [
+  {
+    id: 'req-101',
+    serviceId: 'srv-laundry',
+    serviceName: 'Express Laundry & Steam Pressing',
+    spotId: 'spot-room-101',
+    spotName: 'Guest Room 101 (Standard Deluxe)',
+    guestName: 'Engr. Alpha Kamara (Kenema)',
+    guestPhone: '+232 79 552 144',
+    requestedAt: '2026-08-20 18:30',
+    status: 'in_progress',
+    assignedStaff: 'Sia Bundu (Concierge)',
+    notes: '2 business shirts + 1 navy suit. Needs steam press before 21:00 for meeting.',
+    chargeSLE: 150
+  },
+  {
+    id: 'req-102',
+    serviceId: 'srv-sparkler',
+    serviceName: 'VIP Bottle Sparkler & DJ Celebration Show',
+    spotId: 'spot-vip-1',
+    spotName: 'VIP Gold Booth 01',
+    guestName: 'Chief Lansana Sesay',
+    guestPhone: '+232 76 892 101',
+    requestedAt: '2026-08-20 19:45',
+    status: 'pending',
+    assignedStaff: 'Mariatu Kamara',
+    notes: 'Birthday celebration for Chief Lansana. Sparklers with Hennessy bottle + DJ shoutout.',
+    chargeSLE: 200
+  },
+  {
+    id: 'req-103',
+    serviceId: 'srv-shuttle-freetown',
+    serviceName: 'Bo-to-Freetown Executive SUV Private Shuttle',
+    spotId: 'spot-suite-201',
+    spotName: 'Presidential VIP Suite 201',
+    guestName: 'Hon. Saidu Bangura',
+    guestPhone: '+232 76 991 223',
+    requestedAt: '2026-08-20 17:15',
+    status: 'completed',
+    assignedStaff: 'Francis Koroma (Driver)',
+    notes: 'Departing 07:00 AM tomorrow from 26 Tiangay St to Lungi International Airport.',
+    chargeSLE: 2800
   }
 ];
 
